@@ -1,0 +1,116 @@
+@{
+    ViewData["Title"] = "Danh mục đào tạo HUMG";
+}
+
+<div id="catalogNotice" class="alert d-none" role="status"></div>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Danh mục đào tạo HUMG</h1>
+        <p class="text-secondary mb-0">Khoa → Ngành → Khóa tuyển sinh → Lớp hành chính → Sinh viên</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="ForeignLanguage" asp-action="Index">Quản lý chuẩn ngoại ngữ</a>
+</div>
+
+<div class="alert alert-info">
+    Danh sách khoa khởi tạo theo yêu cầu và cần đối chiếu cơ cấu hiện hành trước khi vận hành. Khóa K65–K70 được gắn nhãn dữ liệu mẫu. Không có ngành/lớp mẫu tự tạo; hãy nạp dữ liệu đã được xác minh.
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#catalog-faculties" type="button">Khoa</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#catalog-majors" type="button">Ngành</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#catalog-years" type="button">Khóa tuyển sinh</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#catalog-classes" type="button">Lớp hành chính</button></li>
+</ul>
+
+<div class="tab-content">
+    <section class="tab-pane fade show active" id="catalog-faculties">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            <input id="facultySearch" class="form-control w-auto" placeholder="Tìm mã hoặc tên khoa" />
+            <button class="btn btn-outline-primary" id="facultySearchButton" type="button">Tìm</button>
+            <button class="btn btn-primary" data-catalog-editor="faculty" type="button">Thêm khoa</button>
+            <a class="btn btn-outline-success" href="/AcademicCatalog/Export?type=faculties">Xuất Excel</a>
+        </div>
+        <div class="catalog-import mb-3" data-import-type="faculties">
+            <a class="btn btn-sm btn-outline-secondary" href="/AcademicCatalog/Template?type=faculties">Tải mẫu</a>
+            <select class="form-select form-select-sm d-inline-block w-auto" data-import-mode aria-label="Chế độ nhập khoa"><option value="insert">Chỉ thêm mới</option><option value="upsert">Cập nhật theo mã</option></select>
+            <input class="form-control form-control-sm d-inline-block w-auto" type="file" accept=".xlsx" data-import-file aria-label="Chọn Excel khoa" />
+            <button class="btn btn-sm btn-outline-primary" type="button" data-import-preview>Xem trước</button>
+            <button class="btn btn-sm btn-success" type="button" data-import-confirm disabled>Xác nhận lưu</button>
+            <div class="small text-secondary mt-1">Cột: Code, Name, Description, IsActive</div>
+            <div data-import-results class="mt-2"></div>
+        </div>
+        <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th><button class="btn btn-link p-0 text-body" data-sort="faculties:code">Mã</button></th><th><button class="btn btn-link p-0 text-body" data-sort="faculties:name">Tên khoa</button></th><th>Ngành</th><th>Lớp</th><th>Sinh viên</th><th>Trạng thái</th><th></th></tr></thead><tbody id="facultyRows"></tbody></table></div>
+        <div id="facultyPager" class="d-flex justify-content-between align-items-center mt-2"></div>
+    </section>
+
+    <section class="tab-pane fade" id="catalog-majors">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            <input id="majorSearch" class="form-control w-auto" placeholder="Tìm mã hoặc tên ngành" />
+            <select id="majorFacultyFilter" class="form-select w-auto"><option value="">Tất cả khoa</option></select>
+            <button class="btn btn-outline-primary" id="majorSearchButton" type="button">Lọc / tìm</button>
+            <button class="btn btn-primary" data-catalog-editor="major" type="button">Thêm ngành</button>
+            <a class="btn btn-outline-success" href="/AcademicCatalog/Export?type=majors">Xuất Excel</a>
+        </div>
+        <div class="catalog-import mb-3" data-import-type="majors">
+            <a class="btn btn-sm btn-outline-secondary" href="/AcademicCatalog/Template?type=majors">Tải mẫu</a>
+            <select class="form-select form-select-sm d-inline-block w-auto" data-import-mode aria-label="Chế độ nhập ngành"><option value="insert">Chỉ thêm mới</option><option value="upsert">Cập nhật theo mã</option></select>
+            <input class="form-control form-control-sm d-inline-block w-auto" type="file" accept=".xlsx" data-import-file aria-label="Chọn Excel ngành" />
+            <button class="btn btn-sm btn-outline-primary" type="button" data-import-preview>Xem trước</button>
+            <button class="btn btn-sm btn-success" type="button" data-import-confirm disabled>Xác nhận lưu</button>
+            <div class="small text-secondary mt-1">Cột: Code, Name, FacultyCode, Description, IsActive. Chỉ nhập ngành có nguồn đã xác minh.</div>
+            <div data-import-results class="mt-2"></div>
+        </div>
+        <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th><button class="btn btn-link p-0 text-body" data-sort="majors:code">Mã ngành</button></th><th><button class="btn btn-link p-0 text-body" data-sort="majors:name">Tên ngành</button></th><th>Khoa</th><th>Lớp</th><th>Trạng thái</th><th></th></tr></thead><tbody id="majorRows"></tbody></table></div>
+        <div id="majorPager" class="d-flex justify-content-between align-items-center mt-2"></div>
+    </section>
+
+    <section class="tab-pane fade" id="catalog-years">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            <input id="yearSearch" class="form-control w-auto" placeholder="Tìm mã hoặc tên khóa" />
+            <button class="btn btn-outline-primary" id="yearSearchButton" type="button">Tìm</button>
+            <button class="btn btn-primary" data-catalog-editor="year" type="button">Thêm khóa</button>
+            <a class="btn btn-outline-success" href="/AcademicCatalog/Export?type=admission-years">Xuất Excel</a>
+        </div>
+        <div class="catalog-import mb-3" data-import-type="admission-years">
+            <a class="btn btn-sm btn-outline-secondary" href="/AcademicCatalog/Template?type=admission-years">Tải mẫu</a>
+            <select class="form-select form-select-sm d-inline-block w-auto" data-import-mode aria-label="Chế độ nhập khóa"><option value="insert">Chỉ thêm mới</option><option value="upsert">Cập nhật theo mã</option></select>
+            <input class="form-control form-control-sm d-inline-block w-auto" type="file" accept=".xlsx" data-import-file aria-label="Chọn Excel khóa" />
+            <button class="btn btn-sm btn-outline-primary" type="button" data-import-preview>Xem trước</button>
+            <button class="btn btn-sm btn-success" type="button" data-import-confirm disabled>Xác nhận lưu</button>
+            <div class="small text-secondary mt-1">Cột: Code, Name, EnrollmentYear, IsActive</div>
+            <div data-import-results class="mt-2"></div>
+        </div>
+        <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th><button class="btn btn-link p-0 text-body" data-sort="years:code">Mã khóa</button></th><th><button class="btn btn-link p-0 text-body" data-sort="years:name">Tên khóa</button></th><th>Năm tuyển sinh</th><th>Lớp</th><th>Trạng thái</th><th></th></tr></thead><tbody id="yearRows"></tbody></table></div>
+        <div id="yearPager" class="d-flex justify-content-between align-items-center mt-2"></div>
+    </section>
+
+    <section class="tab-pane fade" id="catalog-classes">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            <input id="classSearch" class="form-control w-auto" placeholder="Tìm mã hoặc tên lớp" />
+            <select id="classFacultyFilter" class="form-select w-auto"><option value="">Tất cả khoa</option></select>
+            <select id="classMajorFilter" class="form-select w-auto"><option value="">Tất cả ngành</option></select>
+            <select id="classYearFilter" class="form-select w-auto"><option value="">Tất cả khóa</option></select>
+            <button class="btn btn-outline-primary" id="classSearchButton" type="button">Lọc / tìm</button>
+            <button class="btn btn-primary" data-catalog-editor="class" type="button">Thêm lớp</button>
+            <a class="btn btn-outline-success" href="/AcademicCatalog/Export?type=classes">Xuất Excel</a>
+        </div>
+        <div class="catalog-import mb-3" data-import-type="classes">
+            <a class="btn btn-sm btn-outline-secondary" href="/AcademicCatalog/Template?type=classes">Tải mẫu</a>
+            <select class="form-select form-select-sm d-inline-block w-auto" data-import-mode aria-label="Chế độ nhập lớp"><option value="insert">Chỉ thêm mới</option><option value="upsert">Cập nhật theo mã</option></select>
+            <input class="form-control form-control-sm d-inline-block w-auto" type="file" accept=".xlsx" data-import-file aria-label="Chọn Excel lớp" />
+            <button class="btn btn-sm btn-outline-primary" type="button" data-import-preview>Xem trước</button>
+            <button class="btn btn-sm btn-success" type="button" data-import-confirm disabled>Xác nhận lưu</button>
+            <div class="small text-secondary mt-1">Cột: Code, Name, MajorCode, YearCode, Description, IsActive</div>
+            <div data-import-results class="mt-2"></div>
+        </div>
+        <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th><button class="btn btn-link p-0 text-body" data-sort="classes:code">Mã lớp</button></th><th><button class="btn btn-link p-0 text-body" data-sort="classes:name">Tên lớp</button></th><th>Khoa / ngành</th><th>Khóa</th><th>Sinh viên</th><th>Trạng thái</th><th></th></tr></thead><tbody id="classRows"></tbody></table></div>
+        <div id="classPager" class="d-flex justify-content-between align-items-center mt-2"></div>
+    </section>
+</div>
+
+@await Html.PartialAsync("_CatalogModal")
+<form class="d-none">@Html.AntiForgeryToken()</form>
+
+@section Scripts {
+    <script src="~/js/academic-catalog.js" asp-append-version="true"></script>
+}

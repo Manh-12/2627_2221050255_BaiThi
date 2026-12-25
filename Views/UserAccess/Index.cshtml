@@ -1,0 +1,40 @@
+@model UserAccessViewModel
+@{
+    ViewData["Title"] = "Phân quyền người dùng";
+}
+<h1 class="h3 mb-3">Phân quyền người dùng</h1>
+<p class="text-secondary">Tài khoản khoa/giảng viên chỉ thấy sinh viên có mã khoa tương ứng. Tài khoản sinh viên được liên kết với đúng một hồ sơ sinh viên.</p>
+@if (!string.IsNullOrWhiteSpace(Model.Message)) { <div class="alert alert-info">@Model.Message</div> }
+<div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+        <thead><tr><th>Tài khoản</th><th>Vai trò hiện tại</th><th>Cấp vai trò / phạm vi</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Users)
+        {
+            <tr>
+                <td>@row.User.Email<br><small class="text-secondary">@row.User.Id</small></td>
+                <td>@(string.IsNullOrEmpty(row.Role) ? "Chưa phân quyền" : row.Role)</td>
+                <td>
+                    <form asp-action="AssignRole" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="UserId" value="@row.User.Id" />
+                        <div class="col-md-3"><select class="form-select form-select-sm" name="Role" required>
+                            <option value="">Chọn vai trò</option>
+                            @foreach (var role in new[] { "Admin", "TrainingOffice", "LanguageCenter", "Faculty", "Lecturer", "Student" }) { <option value="@role" selected="@(row.Role == role)">@role</option> }
+                        </select></div>
+                        <div class="col-md-3"><select class="form-select form-select-sm" name="FacultyId">
+                            <option value="">Khoa (Faculty/Lecturer)</option>
+                            @foreach (var faculty in Model.Faculties) { <option value="@faculty.Id" selected="@(row.FacultyId == faculty.Id)">@faculty.Name</option> }
+                        </select></div>
+                        <div class="col-md-4"><select class="form-select form-select-sm" name="StudentId">
+                            <option value="">Hồ sơ (Student)</option>
+                            @foreach (var student in Model.Students) { <option value="@student.Id" selected="@(row.StudentId == student.Id)">@student.StudentNumber · @student.FullName</option> }
+                        </select></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-primary" type="submit">Cập nhật</button></div>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

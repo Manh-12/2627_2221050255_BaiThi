@@ -1,0 +1,25 @@
+<div class="modal fade" id="recordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form id="recordEditor" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="recordModalTitle">Thông tin</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal fade" id="participantsModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header"><h2 class="modal-title fs-5">Sinh viên tham gia đợt thi</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+                            <div class="modal-body"><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Mã SV</th><th>Họ tên</th><th>Khóa / chương trình</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody id="participantsRows"></tbody></table></div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body" id="recordModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary" id="recordSaveButton">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

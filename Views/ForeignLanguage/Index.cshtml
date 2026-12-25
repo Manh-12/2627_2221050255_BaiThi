@@ -1,0 +1,181 @@
+@model ForeignLanguageIndexVm
+@{
+    ViewData["Title"] = "Quản lý chuẩn đầu ra ngoại ngữ";
+    var canManageStandards = User.IsInRole("Admin") || User.IsInRole("TrainingOffice") || User.IsInRole("LanguageCenter");
+    var canManageRecords = canManageStandards || User.IsInRole("Faculty") || User.IsInRole("Lecturer");
+    var canManageStructure = User.IsInRole("Admin") || User.IsInRole("TrainingOffice");
+    var pages = Math.Max(1, (int)Math.Ceiling(Model.TotalRows / 20d));
+}
+
+<div id="notice" class="alert d-none" role="status"></div>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Quản lý điểm chuẩn đầu ra ngoại ngữ</h1>
+        <p class="text-secondary mb-0">Trường Đại học Mỏ - Địa chất · HUMG</p>
+    </div>
+    @if (canManageRecords)
+    {
+        <a class="btn btn-success" asp-action="Export" asp-route-search="@Model.Search" asp-route-facultyId="@Model.FacultyId" asp-route-classId="@Model.ClassId" asp-route-enrollmentYear="@Model.EnrollmentYear" asp-route-status="@Model.Status">Xuất báo cáo Excel</a>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="text-secondary">Tổng sinh viên</div><div class="display-6">@Model.TotalStudents</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card h-100 border-success"><div class="card-body"><div class="text-secondary">Đạt / miễn</div><div class="display-6 text-success">@Model.MetCount</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card h-100 border-danger"><div class="card-body"><div class="text-secondary">Chưa đạt</div><div class="display-6 text-danger">@Model.NotMetCount</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card h-100 border-warning"><div class="card-body"><div class="text-secondary">Chờ xác minh</div><div class="display-6 text-warning">@Model.PendingCount</div></div></div></div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#dashboard" type="button">Tổng quan</button></li>
+    @if (canManageStandards)
+    {
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#standards" type="button">Chuẩn & thang điểm</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#evidence" type="button">Duyệt chứng từ</button></li>
+    }
+    @if (canManageRecords)
+    {
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#records" type="button">Sinh viên, đợt thi & kết quả</button></li>
+    }
+    @if (User.IsInRole("Student"))
+    {
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#student-docs" type="button">Hồ sơ của tôi</button></li>
+    }
+</ul>
+
+<div class="tab-content">
+    <section class="tab-pane fade show active" id="dashboard">
+        <form method="get" class="row g-2 align-items-end mb-3">
+            <div class="col-md-3"><label class="form-label" for="search">Tìm sinh viên</label><input id="search" class="form-control" name="search" value="@Model.Search" placeholder="Mã SV, họ tên, khoa, lớp" /></div>
+            <div class="col-md-2"><label class="form-label" for="facultyId">Khoa</label><select class="form-select" name="facultyId" id="facultyId"><option value="">Tất cả khoa</option>@foreach (var faculty in Model.Faculties) { <option value="@faculty.Id" selected="@(Model.FacultyId == faculty.Id)">@faculty.Name</option> }</select></div>
+            <div class="col-md-2"><label class="form-label" for="classId">Lớp</label><select class="form-select" name="classId" id="classId"><option value="">Tất cả lớp</option>@foreach (var classItem in Model.Classes) { <option value="@classItem.Id" selected="@(Model.ClassId == classItem.Id)">@classItem.Name</option> }</select></div>
+            <div class="col-md-2"><label class="form-label" for="enrollmentYear">Khóa</label><input id="enrollmentYear" class="form-control" type="number" min="1900" max="2200" name="enrollmentYear" value="@Model.EnrollmentYear" /></div>
+            <div class="col-md-2"><label class="form-label" for="status">Trạng thái</label><select class="form-select" name="status" id="status"><option value="">Tất cả</option>@foreach (var item in Enum.GetValues<EvaluationStatus>()) { <option value="@item" selected="@(Model.Status == item)">@StatusText(item)</option> }</select></div>
+            <div class="col-md-1 d-flex gap-2"><button class="btn btn-primary flex-grow-1" type="submit">Lọc</button></div>
+            <input type="hidden" name="sort" value="studentNumber" />
+        </form>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th><a asp-route-sort="studentNumber" asp-route-search="@Model.Search" asp-route-facultyId="@Model.FacultyId" asp-route-classId="@Model.ClassId" asp-route-enrollmentYear="@Model.EnrollmentYear" asp-route-status="@Model.Status">Mã SV</a></th><th><a asp-route-sort="name" asp-route-search="@Model.Search" asp-route-facultyId="@Model.FacultyId" asp-route-classId="@Model.ClassId" asp-route-enrollmentYear="@Model.EnrollmentYear" asp-route-status="@Model.Status">Họ tên</a></th><th><a asp-route-sort="faculty" asp-route-search="@Model.Search" asp-route-facultyId="@Model.FacultyId" asp-route-classId="@Model.ClassId" asp-route-enrollmentYear="@Model.EnrollmentYear" asp-route-status="@Model.Status">Khoa / ngành / lớp</a></th><th><a asp-route-sort="year" asp-route-search="@Model.Search" asp-route-facultyId="@Model.FacultyId" asp-route-classId="@Model.ClassId" asp-route-enrollmentYear="@Model.EnrollmentYear" asp-route-status="@Model.Status">Khóa / chương trình</a></th><th><a asp-route-sort="status" asp-route-search="@Model.Search" asp-route-facultyId="@Model.FacultyId" asp-route-classId="@Model.ClassId" asp-route-enrollmentYear="@Model.EnrollmentYear" asp-route-status="@Model.Status">Trạng thái</a></th><th>Lần xét gần nhất</th>@if (canManageRecords) { <th></th> }</tr></thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.StudentNumber</td><td>@row.FullName</td><td>@row.Faculty / @(row.MajorName ?? "—") / @(row.ClassName ?? "—")</td><td>@row.EnrollmentYear / @row.ProgramCode</td>
+                        <td>@StatusBadge(row.Status)</td><td>@(row.EvaluatedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Chưa xét")</td>
+                        @if (canManageRecords) { <td><button class="btn btn-sm btn-outline-primary" type="button" data-evaluate="@row.StudentId">Xét lại</button></td> }
+                    </tr>
+                }
+                @if (Model.Rows.Count == 0) { <tr><td colspan="7" class="text-center text-secondary py-4">Không có dữ liệu.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="text-secondary">Hiển thị @Model.Rows.Count / @Model.TotalRows bản ghi</span>
+            <nav aria-label="Phân trang"><ul class="pagination pagination-sm mb-0">
+                @for (var index = 1; index <= pages; index++)
+                {
+                    <li class="page-item @(index == Model.Page ? "active" : "")"><a class="page-link" asp-route-page="@index" asp-route-search="@Model.Search" asp-route-facultyId="@Model.FacultyId" asp-route-classId="@Model.ClassId" asp-route-enrollmentYear="@Model.EnrollmentYear" asp-route-status="@Model.Status">@index</a></li>
+                }
+            </ul></nav>
+        </div>
+        @if (canManageRecords)
+        {
+            <details class="mt-4" id="statisticsPanel">
+                <summary class="fw-semibold">Tỷ lệ đạt theo khoa, khóa và lớp</summary>
+                <div id="statisticsRows" class="row g-3 mt-1"><div class="text-secondary">Mở để tải thống kê.</div></div>
+            </details>
+        }
+    </section>
+
+    @if (canManageStandards)
+    {
+        <section class="tab-pane fade" id="standards">
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="d-flex gap-2 mb-2"><input class="form-control" id="standardSearch" placeholder="Tìm mã chuẩn, tên, chương trình" /><select class="form-select w-auto" id="standardSort"><option value="date">Ngày hiệu lực</option><option value="name">Tên</option><option value="code">Mã</option></select><button class="btn btn-outline-primary" id="searchStandards">Tìm</button><button class="btn btn-primary" data-editor="standard">Thêm chuẩn</button></div>
+                    <div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th>Mã / tên</th><th>Áp dụng</th><th>Phiên bản</th><th>Hiệu lực</th><th></th></tr></thead><tbody id="standardsRows"></tbody></table></div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="d-flex gap-2 mb-2"><select class="form-select" id="detailStandard"></select><button class="btn btn-primary text-nowrap" data-editor="detail">Thêm điều kiện</button></div>
+                    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Chứng chỉ / hình thức</th><th>Trình độ</th><th></th></tr></thead><tbody id="detailsRows"></tbody></table></div>
+                </div>
+            </div>
+        </section>
+        <section class="tab-pane fade" id="evidence">
+            <div class="row g-4">
+                <div class="col-lg-6"><div class="d-flex flex-wrap gap-2 mb-2"><h2 class="h5 me-auto">Chứng chỉ</h2><input class="form-control w-auto" id="certificateSearch" placeholder="Tìm mã SV, số hiệu" /><select class="form-select w-auto" id="certificateStatus"><option value="">Mọi trạng thái</option><option>Pending</option><option>Approved</option><option>Rejected</option></select><select class="form-select w-auto" id="certificateSort"><option value="date">Ngày</option><option value="name">Sinh viên</option><option value="status">Trạng thái</option></select><button class="btn btn-primary" data-editor="certificate">Thêm</button></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Sinh viên</th><th>Số hiệu</th><th>Trạng thái</th><th></th></tr></thead><tbody id="certificatesRows"></tbody></table></div></div>
+                <div class="col-lg-6"><div class="d-flex flex-wrap gap-2 mb-2"><h2 class="h5 me-auto">Miễn chuẩn</h2><input class="form-control w-auto" id="exemptionSearch" placeholder="Tìm mã SV, căn cứ" /><select class="form-select w-auto" id="exemptionStatus"><option value="">Mọi trạng thái</option><option>Pending</option><option>Approved</option><option>Rejected</option></select><select class="form-select w-auto" id="exemptionSort"><option value="date">Ngày</option><option value="name">Sinh viên</option><option value="status">Trạng thái</option></select><button class="btn btn-primary" data-editor="exemption">Thêm</button></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Sinh viên</th><th>Căn cứ</th><th>Trạng thái</th><th></th></tr></thead><tbody id="exemptionsRows"></tbody></table></div></div>
+            </div>
+        </section>
+    }
+
+    @if (canManageRecords)
+    {
+        <section class="tab-pane fade" id="records">
+            <div class="row g-4">
+                @if (canManageStructure)
+                {
+                    <div class="col-12">
+                        <div class="row g-3">
+                            <div class="col-lg-6"><div class="d-flex gap-2 mb-2"><h2 class="h5 me-auto">Khoa</h2><input class="form-control" id="facultySearch" placeholder="Tìm mã, tên khoa" /><button class="btn btn-outline-primary" id="searchFaculties">Tìm</button><button class="btn btn-primary" data-editor="faculty">Thêm khoa</button></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Mã</th><th>Tên</th><th>SV / lớp</th><th></th></tr></thead><tbody id="facultiesRows"></tbody></table></div></div>
+                            <div class="col-lg-6"><div class="d-flex gap-2 mb-2"><h2 class="h5 me-auto">Lớp</h2><input class="form-control" id="classSearch" placeholder="Tìm mã, tên lớp" /><button class="btn btn-outline-primary" id="searchClasses">Tìm</button><button class="btn btn-primary" data-editor="class">Thêm lớp</button></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Mã</th><th>Tên</th><th>Khoa</th><th>SV</th><th></th></tr></thead><tbody id="classesRows"></tbody></table></div></div>
+                        </div>
+                    </div>
+                }
+                <div class="col-lg-6"><div class="d-flex gap-2 mb-2"><h2 class="h5 me-auto">Sinh viên</h2><input class="form-control" id="studentSearch" placeholder="Mã SV, họ tên" /><select class="form-select w-auto" id="studentSort"><option value="number">Mã SV</option><option value="name">Họ tên</option><option value="year">Khóa</option></select><button class="btn btn-outline-primary" id="searchStudents">Tìm</button><button class="btn btn-primary" data-editor="student">Thêm</button></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Mã SV</th><th>Họ tên</th><th>Khoa / lớp</th><th></th></tr></thead><tbody id="studentsRows"></tbody></table></div></div>
+                <div class="col-lg-6"><div class="d-flex gap-2 mb-2"><h2 class="h5 me-auto">Đợt thi</h2><input class="form-control" id="examSearch" placeholder="Tên đợt thi, hình thức" /><select class="form-select w-auto" id="examSort"><option value="date">Ngày</option><option value="name">Tên</option><option value="status">Trạng thái</option></select><button class="btn btn-outline-primary" id="searchExams">Tìm</button><button class="btn btn-primary" data-editor="exam">Thêm</button></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Đợt thi</th><th>Ngày / hình thức</th><th>SV</th><th></th></tr></thead><tbody id="examsRows"></tbody></table></div></div>
+                <div class="col-12">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2"><h2 class="h5 me-auto">Kết quả thi</h2><input class="form-control w-auto" id="resultSearch" placeholder="Mã SV, họ tên, đợt thi" /><select class="form-select w-auto" id="resultPassed"><option value="">Mọi kết quả</option><option value="true">Đạt</option><option value="false">Chưa đạt</option></select><select class="form-select w-auto" id="resultSort"><option value="date">Ngày nhập</option><option value="student">Sinh viên</option><option value="score">Điểm</option><option value="result">Kết quả</option></select><button class="btn btn-outline-primary" id="searchResults">Tìm</button><a class="btn btn-outline-success" id="exportResults" href="/ForeignLanguageRecords/ExportResults">Xuất kết quả</a><button class="btn btn-primary" data-editor="result">Nhập kết quả</button><label class="btn btn-outline-success mb-0">Import .xlsx<input id="importResultsFile" type="file" accept=".xlsx" hidden /></label></div>
+                    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Mã SV</th><th>Họ tên</th><th>Đợt thi</th><th>Chuẩn / loại</th><th>Tổng điểm</th><th>Kỹ năng</th><th>Kết quả</th><th></th></tr></thead><tbody id="resultsRows"></tbody></table></div>
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (User.IsInRole("Student"))
+    {
+        <section class="tab-pane fade" id="student-docs">
+            <p class="text-secondary">Hồ sơ tải lên sẽ ở trạng thái chờ xác minh cho đến khi được đơn vị có thẩm quyền duyệt.</p>
+            <div class="d-flex gap-2"><button class="btn btn-primary" data-editor="certificate">Nộp chứng chỉ</button><button class="btn btn-outline-primary" data-editor="exemption">Đề nghị miễn chuẩn</button></div>
+            <h2 class="h5 mt-4">Kết quả thi</h2>
+            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Đợt thi</th><th>Chuẩn</th><th>Tổng điểm</th><th>Kết quả</th></tr></thead><tbody id="myResultsRows"></tbody></table></div>
+            <div class="row g-4 mt-2">
+                <div class="col-lg-6"><h2 class="h5">Chứng chỉ đã nộp</h2><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Số hiệu</th><th>Trạng thái</th><th></th></tr></thead><tbody id="myCertificatesRows"></tbody></table></div></div>
+                <div class="col-lg-6"><h2 class="h5">Đề nghị miễn</h2><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Căn cứ</th><th>Trạng thái</th><th></th></tr></thead><tbody id="myExemptionsRows"></tbody></table></div></div>
+            </div>
+        </section>
+    }
+</div>
+
+@await Html.PartialAsync("_ModalShell")
+<form class="d-none">@Html.AntiForgeryToken()</form>
+
+@functions {
+    string StatusText(EvaluationStatus status) => status switch
+    {
+        EvaluationStatus.Met => "Đạt",
+        EvaluationStatus.NotMet => "Chưa đạt",
+        EvaluationStatus.PendingVerification => "Chờ xác minh",
+        EvaluationStatus.Exempt => "Được miễn",
+        _ => status.ToString()
+    };
+
+    Microsoft.AspNetCore.Html.IHtmlContent StatusBadge(EvaluationStatus? status)
+    {
+        if (status is null) return new Microsoft.AspNetCore.Html.HtmlString("<span class=\"badge text-bg-secondary\">Chưa xét</span>");
+        var (css, text) = status.Value switch
+        {
+            EvaluationStatus.Met => ("success", "Đạt"),
+            EvaluationStatus.NotMet => ("danger", "Chưa đạt"),
+            EvaluationStatus.PendingVerification => ("warning", "Chờ xác minh"),
+            EvaluationStatus.Exempt => ("info", "Được miễn"),
+            _ => ("secondary", status.ToString())
+        };
+        return new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"badge text-bg-{css}\">{text}</span>");
+    }
+}
+
+@section Scripts {
+    <script src="~/js/foreign-language.js" asp-append-version="true"></script>
+}
